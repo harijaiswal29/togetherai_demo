@@ -1,0 +1,635 @@
+<title>AI Model Concepts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a calm, bright explainer for a beginner
+   IDEA a weather-chart field: every concept is a measured, colour-coded picture on a navy ground
+   PICTURE the live next-word guesser: real probabilities reshaping under a temperature dial
+   COLOUR navy ground, pale ink, blue → teal → yellow → red scale; yellow marks "the thing that matters"
+   TYPE Red Hat Display 800 for headings + Red Hat Text for reading
+   LAYOUT laptop: title row, then the guesser full width; each concept a band of text beside drawing. phone: title, drawing, text */
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121c46;--panel2:#18245a;--line:#2a3775;--ink:#eef1ff;--mute:#a3add9;--blue:#3b4fd8;--teal:#4fc1c6;--yel:#f7e463;--red:#e8452c;--dark:#0b1433}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5.4vw,52px)}
+h2{font-size:clamp(25px,3vw,32px);margin-bottom:12px}
+p{margin:0 0 12px;max-width:62ch}
+code,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:14px}
+a{color:var(--teal)}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid var(--line)}
+.in{max-width:1180px;margin:0 auto}
+.hero{border-top:0;padding-top:clamp(28px,4vw,56px)}
+.lede{color:var(--mute);font-size:18px;margin-top:12px}
+.toprow{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chips a{color:var(--ink);text-decoration:none;font-size:14px;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--panel)}
+.chips a:hover{border-color:var(--teal)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.two.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.two.flip .txt{order:2}
+@media(max-width:760px){.two,.two.flip{grid-template-columns:1fr}.two .txt,.two.flip .txt{order:2}.two .art{order:1}}
+.like{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border-radius:14px;padding:12px 14px;margin:16px 0 12px;max-width:62ch}
+.like svg{flex:none;width:34px;height:34px}
+.like b{color:var(--yel)}
+.incode{color:var(--mute);font-size:14px}
+.incode code{color:var(--teal);background:var(--panel);padding:2px 7px;border-radius:6px;overflow-wrap:anywhere}
+.art{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,2.5vw,24px)}
+.art svg{display:block;width:100%;height:auto}
+svg text{font-family:"Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+/* guesser */
+.guess{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,40px);background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,32px)}
+@media(max-width:760px){.guess{grid-template-columns:1fr}}
+.sentence{font:700 clamp(22px,3vw,30px)/1.3 "Red Hat Display",sans-serif;margin-bottom:20px}
+.blank{display:inline-block;min-width:3.4em;border-bottom:3px dashed var(--yel);color:var(--yel);text-align:center}
+.blank.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(1.35)}to{transform:none}}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr) 3.6em;gap:10px;align-items:center;margin:7px 0}
+.row .w{font-weight:700;text-align:right}
+.track{height:26px;background:var(--panel2);border-radius:7px;overflow:hidden}
+.fill{height:100%;border-radius:7px;transition:width .35s ease}
+.row .v{font-family:"Red Hat Mono",monospace;font-size:14px;color:var(--mute);white-space:nowrap}
+.dial label{display:block;font-weight:700;margin-bottom:4px}
+.tnum{font:800 48px/1 "Red Hat Display",sans-serif;color:var(--yel)}
+input[type=range]{width:100%;height:44px;accent-color:var(--yel);margin:6px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+button{font:700 15px "Red Hat Text",sans-serif;border-radius:12px;padding:11px 18px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+button.go{background:var(--yel);color:var(--dark);border-color:var(--yel)}
+button:hover{filter:brightness(1.1)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.tally{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
+.tally span{background:var(--panel2);border-radius:8px;padding:4px 10px;font-size:14px}
+.tally b{color:var(--yel)}
+/* tokens */
+.tokin{width:100%;font:16px "Red Hat Text",sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+.toks{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0}
+.toks span{font:15px "Red Hat Mono",monospace;padding:4px 6px;border-radius:6px;color:var(--ink);white-space:pre}
+.big2{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:12px}
+.stat{background:var(--panel2);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font:800 30px/1.1 "Red Hat Display",sans-serif}
+.stat span{color:var(--mute);font-size:14px}
+/* context */
+.ctx{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0}
+.ctx span{height:34px;min-width:36px;padding:0 4px;border-radius:7px;display:grid;place-items:center;font-size:12.5px;font-weight:700;color:var(--dark);transition:opacity .25s}
+.ctx span.out{opacity:.22;background:var(--mute)!important}
+.meter{height:14px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yel),var(--red));transition:width .3s}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* size */
+.sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;height:230px}
+.sq{justify-self:center;border-radius:8px;background-color:var(--c);background-image:radial-gradient(rgba(11,20,51,.35) 1.4px,transparent 1.6px);background-size:9px 9px}
+.sizes figcaption{text-align:center;margin-top:8px;font-weight:700}
+.sizes figure{margin:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.cmp{display:grid;grid-template-columns:7.5em repeat(3,minmax(0,1fr));gap:8px 12px;align-items:center;margin-top:20px;font-size:14px}
+.cmp .h{color:var(--mute)}
+.bar{height:12px;border-radius:99px;background:var(--c)}
+/* chat */
+.chat{display:flex;flex-direction:column;gap:10px}
+.bub{max-width:86%;padding:11px 15px;border-radius:16px;font-size:15.5px}
+.bub small{display:block;font:500 12.5px "Red Hat Mono",monospace;margin-bottom:3px}
+.sys{align-self:stretch;max-width:100%;border:2px dashed var(--yel);color:var(--ink)}
+.sys small{color:var(--yel)}
+.usr{align-self:flex-end;background:var(--blue);border-bottom-right-radius:4px}
+.usr small{color:#cfd6ff}
+.ast{align-self:flex-start;background:var(--panel2);border-bottom-left-radius:4px}
+.ast small{color:var(--teal)}
+/* glossary */
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:20px}
+.gloss div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.gloss b{display:block;font-family:"Red Hat Display",sans-serif;font-size:17px;margin-bottom:2px}
+.gloss span{color:var(--mute);font-size:14.5px}
+.gloss a{text-decoration:none;color:inherit}
+.gloss a:hover b{color:var(--yel)}
+footer{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<section class="band hero" id="top">
+  <div class="in">
+    <div class="toprow">
+      <div>
+        <h1>How AI models work,<br>in twelve pictures</h1>
+        <p class="lede">The key ideas behind Llama, DeepSeek, Qwen and every other model you can call on Together AI.</p>
+      </div>
+    </div>
+
+    <div class="guess" aria-label="Live next-word guesser">
+      <div>
+        <div class="sentence">Monsoon evening in Mumbai, a cup of hot <span class="blank" id="blank">___</span></div>
+        <div id="bars"></div>
+        <p class="note">These are the model's guesses for the next word. Its whole job is to pick one, add it to the text, and repeat.</p>
+      </div>
+      <div class="dial">
+        <label for="temp">Temperature</label>
+        <div class="tnum" id="tnum">0.7</div>
+        <input type="range" id="temp" min="0" max="2" step="0.1" value="0.7" aria-describedby="thint">
+        <p class="note" id="thint" style="margin-top:0"></p>
+        <div class="btns">
+          <button class="go" id="pick">Pick the next word</button>
+          <button id="pick10">Pick 10 times</button>
+          <button id="reset">Reset</button>
+        </div>
+        <div class="tally" id="tally" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <nav class="chips" aria-label="Concepts">
+      <a href="#predict">Next-word guessing</a><a href="#tokens">Tokens</a><a href="#context">Context window</a>
+      <a href="#temperature">Temperature</a><a href="#size">Model size</a><a href="#open">Open weights</a>
+      <a href="#roles">Roles</a><a href="#stream">Streaming</a><a href="#serverless">Serverless vs dedicated</a>
+      <a href="#embed">Embeddings</a><a href="#rag">RAG</a><a href="#finetune">Fine-tuning</a>
+    </nav>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="band" id="predict">
+  <div class="in two">
+    <div class="txt">
+      <h2>A model only ever guesses the next word</h2>
+      <p>A language model reads your text and predicts what comes next, one small piece at a time. A long answer is just that guess repeated hundreds of times, each new word feeding back in.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="6" width="28" height="22" rx="5" fill="var(--blue)"/><rect x="7" y="11" width="8" height="5" rx="2" fill="var(--yel)"/><rect x="17" y="11" width="10" height="5" rx="2" fill="var(--teal)"/><rect x="7" y="19" width="20" height="5" rx="2" fill="var(--panel2)"/></svg><div><b>Like</b> your phone keyboard's word suggestions, but trained on a big share of the internet and much smarter about what makes sense.</div></div>
+    </div>
+    <div class="art">
+      <svg viewBox="0 0 480 300" role="img" aria-label="A loop: text goes into the model, it predicts one word, the word is appended, and the loop repeats">
+        <defs><marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+        <rect x="20" y="30" width="190" height="80" rx="14" fill="var(--panel2)" stroke="var(--line)"/>
+        <text x="36" y="60" font-size="15" fill="var(--mute)">your text so far</text>
+        <text x="36" y="88" font-size="17" font-weight="700">a cup of hot …</text>
+        <rect x="290" y="20" width="170" height="100" rx="50" fill="var(--blue)"/>
+        <text x="375" y="66" font-size="19" font-weight="800" text-anchor="middle">Model</text>
+        <text x="375" y="90" font-size="14" text-anchor="middle" fill="#cfd6ff">billions of numbers</text>
+        <path d="M212 70H284" stroke="var(--mute)" stroke-width="2.5" marker-end="url(#a1)"/>
+        <rect x="300" y="180" width="150" height="56" rx="12" fill="var(--yel)"/>
+        <text x="375" y="214" font-size="20" font-weight="800" text-anchor="middle" fill="var(--dark)">“chai”</text>
+        <path d="M375 124V172" stroke="var(--mute)" stroke-width="2.5" marker-end="url(#a1)"/>
+        <path d="M296 208H130Q115 208 115 193V118" stroke="var(--yel)" stroke-width="2.5" fill="none" stroke-dasharray="6 6" marker-end="url(#a1)"/>
+        <text x="170" y="236" font-size="15" fill="var(--yel)" font-weight="700">add it, then repeat</text>
+        <text x="20" y="282" font-size="14" fill="var(--mute)">A 300-word answer goes round this loop about 400 times.</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="band" id="tokens">
+  <div class="in two flip">
+    <div class="txt">
+      <h2>Text is measured in tokens, not words</h2>
+      <p>Models read text as <b>tokens</b>, which are small chunks such as whole short words, pieces of longer words and punctuation. One token is about ¾ of an English word. Prices, speed and limits are all counted in tokens.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="12" width="9" height="10" rx="2" fill="var(--blue)"/><rect x="12" y="12" width="9" height="10" rx="2" fill="var(--teal)"/><rect x="22" y="12" width="9" height="10" rx="2" fill="var(--yel)"/></svg><div><b>Like</b> Lego bricks. A sentence is built from standard pieces, and long or rare words need several.</div></div>
+      <p class="incode">In code: <code>response.usage.prompt_tokens</code> and <code>completion_tokens</code> show what you were billed for.</p>
+    </div>
+    <div class="art">
+      <label for="tokin" class="note" style="display:block;margin:0 0 8px">Type anything to see it split:</label>
+      <input class="tokin" id="tokin" value="Unbelievably, the chai-wallah remembered my order!">
+      <div class="toks" id="toks" aria-live="polite"></div>
+      <div class="big2">
+        <div class="stat"><b id="nw">0</b><span>words</span></div>
+        <div class="stat"><b id="nt" style="color:var(--yel)">0</b><span>tokens (approx.)</span></div>
+        <div class="stat"><b>1M</b><span>tokens ≈ 750K words ≈ 10 novels</span></div>
+      </div>
+      <p class="note">This is an approximate split for illustration. Each model family has its own tokenizer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="band" id="context">
+  <div class="in two">
+    <div class="txt">
+      <h2>The context window is the model's desk</h2>
+      <p>A model can only "see" a fixed number of tokens at once: your instructions, the chat so far and its own reply. Once a conversation outgrows the window, the oldest messages fall off and are forgotten.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="18" width="30" height="5" rx="2" fill="var(--teal)"/><rect x="6" y="9" width="8" height="9" fill="var(--yel)"/><rect x="16" y="11" width="10" height="7" fill="var(--blue)"/></svg><div><b>Like</b> a desk that holds only so many papers. Add a new page and an old one slides off the edge.</div></div>
+      <p class="incode">Typical sizes run from 8K to over 1M tokens. 128K tokens is about a 300-page book.</p>
+    </div>
+    <div class="art">
+      <label for="msgs" style="font-weight:700">Messages in the conversation: <span id="msgsv" class="mono" style="color:var(--yel)"></span></label>
+      <input type="range" id="msgs" min="1" max="24" value="14">
+      <div class="ctx" id="ctx"></div>
+      <div class="meter" aria-hidden="true"><i id="ctxm"></i></div>
+      <div class="legend"><span><i style="background:var(--teal)"></i>inside the window</span><span><i style="background:var(--mute);opacity:.3"></i>forgotten</span><span id="ctxt" class="mono"></span></div>
+      <p class="note">Example window of 8,000 tokens; message sizes are sample values.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="band" id="temperature">
+  <div class="in two flip">
+    <div class="txt">
+      <h2>Temperature sharpens or flattens the guess</h2>
+      <p>Temperature changes how bold the model is when choosing among its guesses. Near <b>0</b> it almost always takes the top word, so answers repeat. Higher values give less likely words a real chance, so answers vary and get more creative, then eventually stop making sense.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="none" stroke="var(--teal)" stroke-width="4"/><path d="M17 17L26 9" stroke="var(--yel)" stroke-width="4" stroke-linecap="round"/></svg><div><b>Like</b> a spice dial. At 0 you always get the house recipe. Turn it up and the chef starts improvising.</div></div>
+      <p class="incode">In code: <code>temperature=0</code> for facts and data extraction, <code>0.7</code> for chat, <code>1.0+</code> for brainstorming.</p>
+    </div>
+    <div class="art">
+      <svg id="tempsvg" viewBox="0 0 480 300" role="img" aria-label="Probability bars for the same five words at temperature 0.2, 0.8 and 1.6"></svg>
+      <p class="note">The same word guesses at three temperatures. The <a href="#top">guesser at the top</a> lets you try it live.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="band" id="size">
+  <div class="in two">
+    <div class="txt">
+      <h2>Bigger models know more, but cost and wait more</h2>
+      <p>A model's size is its number of <b>parameters</b>, the learned numbers inside it, written as <b>8B</b> (8 billion) or <b>70B</b>. More parameters usually means better reasoning and knowledge, but slower answers and a higher price per token.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="20" width="8" height="12" fill="var(--teal)"/><rect x="13" y="12" width="8" height="20" fill="var(--blue)"/><rect x="24" y="3" width="8" height="29" fill="var(--red)"/></svg><div><b>Like</b> a scooter, a car and a truck. Use the smallest one that gets the job done.</div></div>
+      <p class="incode">The size is usually in the model ID, for example <code>Llama-3.1-8B</code> vs <code>Llama-3.3-70B</code>.</p>
+    </div>
+    <div class="art">
+      <div class="sizes" id="sizes"></div>
+      <div class="cmp" id="cmp"></div>
+      <p class="note">Square area is drawn to scale for parameter count. The bars are rough relative comparisons.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="band" id="open">
+  <div class="in two flip">
+    <div class="txt">
+      <h2>Open weights are a published recipe</h2>
+      <p>An <b>open-source</b> (open-weight) model publishes its trained parameters so anyone can download, inspect, run or customise it. A closed model is only available through its maker's app or API. Together AI runs the open ones on its GPUs, so you get the freedom without buying the hardware.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" rx="3" fill="var(--panel2)" stroke="var(--yel)" stroke-width="2"/><path d="M10 11H24M10 17H24M10 23H19" stroke="var(--yel)" stroke-width="2.5"/></svg><div><b>Like</b> a recipe printed in a cookbook versus a restaurant's secret sauce. With the recipe, you can cook it anywhere and tweak it.</div></div>
+    </div>
+    <div class="art">
+      <svg viewBox="0 0 480 290" role="img" aria-label="Open model: a glass box with visible numbers and a download arrow. Closed model: a locked box with only a small slot for questions">
+        <rect x="20" y="40" width="200" height="170" rx="16" fill="rgba(79,193,198,.12)" stroke="var(--teal)" stroke-width="2"/>
+        <g id="weights"></g>
+        <path d="M120 218V256" stroke="var(--teal)" stroke-width="4" stroke-linecap="round"/><path d="M106 244L120 258L134 244" stroke="var(--teal)" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <text x="120" y="26" font-size="16" font-weight="800" text-anchor="middle">Open weights</text>
+        <text x="120" y="282" font-size="14" text-anchor="middle" fill="var(--teal)">download · run · fine-tune</text>
+        <rect x="260" y="40" width="200" height="170" rx="16" fill="#050a1f" stroke="var(--line)" stroke-width="2"/>
+        <rect x="335" y="112" width="50" height="10" rx="5" fill="var(--panel2)"/>
+        <rect x="345" y="140" width="30" height="26" rx="5" fill="var(--red)"/><path d="M351 140V132A9 9 0 0 1 369 132V140" stroke="var(--red)" stroke-width="4" fill="none"/>
+        <text x="360" y="26" font-size="16" font-weight="800" text-anchor="middle">Closed model</text>
+        <text x="360" y="100" font-size="13" text-anchor="middle" fill="var(--mute)">questions in</text>
+        <text x="360" y="282" font-size="14" text-anchor="middle" fill="var(--mute)">use only via its maker</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="band" id="roles">
+  <div class="in two">
+    <div class="txt">
+      <h2>Roles tell the model who is speaking</h2>
+      <p>Every request is a list of <b>messages</b>, and each one is labelled. <b>system</b> sets the rules, <b>user</b> is the person asking, and <b>assistant</b> is what the model said earlier. The model has no memory, so to keep a conversation going your app resends this whole script every time.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="4" width="28" height="26" rx="3" fill="var(--panel2)"/><path d="M8 11H26" stroke="var(--yel)" stroke-width="3"/><path d="M8 18H22M8 24H18" stroke="var(--teal)" stroke-width="3"/></svg><div><b>Like</b> a play script. The director's note comes first, then each line is marked with who says it.</div></div>
+      <p class="incode">In code: <code>messages=[{"role": "system", ...}, {"role": "user", ...}]</code></p>
+    </div>
+    <div class="art chat" aria-label="Example conversation">
+      <div class="bub sys"><small>system</small>You are a cooking assistant. Answer in 3 short bullet points.</div>
+      <div class="bub usr"><small>user</small>Quick dinner with paneer?</div>
+      <div class="bub ast"><small>assistant</small>• Paneer bhurji with toast<br>• Paneer tikka in the air fryer<br>• Palak paneer with ready purée</div>
+      <div class="bub usr"><small>user · new message</small>Make it vegan.</div>
+      <div class="bub ast"><small>assistant · next reply</small>Swap the paneer for firm tofu and use coconut cream instead of butter.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="band" id="stream">
+  <div class="in two flip">
+    <div class="txt">
+      <h2>Streaming shows words as they are made</h2>
+      <p>The model produces tokens one by one. Without streaming, your app waits for the very last one before showing anything. With <b>streaming</b>, each token is sent the moment it exists. The total time is the same, but the reader sees text almost immediately.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="var(--panel2)"/><circle cx="17" cy="17" r="5" fill="var(--red)"/><path d="M5 17H11M23 17H29" stroke="var(--yel)" stroke-width="3"/></svg><div><b>Like</b> live ball-by-ball cricket commentary compared with reading the full match report the next morning.</div></div>
+      <p class="incode">In code: add <code>stream=True</code> and loop over the chunks.</p>
+    </div>
+    <div class="art">
+      <svg id="streamsvg" viewBox="0 0 480 260" role="img" aria-label="Timeline from 0 to 3 seconds. Without streaming the screen is empty until 2.8 seconds. With streaming, words appear from 0.2 seconds onward."></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="band" id="serverless">
+  <div class="in two">
+    <div class="txt">
+      <h2>Serverless is a bus; dedicated is a chartered car</h2>
+      <p><b>Serverless</b> models run on GPUs shared by everyone. You pay per token, there is nothing to set up, and it's perfect for starting out. A <b>dedicated endpoint</b> reserves GPUs just for you and charges by the hour, giving steady speed for heavy traffic or a custom model.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="8" width="30" height="16" rx="4" fill="var(--teal)"/><circle cx="9" cy="26" r="3" fill="var(--ink)"/><circle cx="25" cy="26" r="3" fill="var(--ink)"/><rect x="6" y="11" width="6" height="5" fill="var(--dark)"/><rect x="14" y="11" width="6" height="5" fill="var(--dark)"/><rect x="22" y="11" width="6" height="5" fill="var(--dark)"/></svg><div><b>Like</b> taking the city bus (cheap, shared, pay per ride) versus hiring a car and driver for the whole day.</div></div>
+    </div>
+    <div class="art">
+      <svg id="serversvg" viewBox="0 0 480 280" role="img" aria-label="Left: many users share one pool of GPUs, billed per token. Right: one user has two reserved GPUs, billed per hour."></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="band" id="embed">
+  <div class="in two flip">
+    <div class="txt">
+      <h2>Embeddings put meaning on a map</h2>
+      <p>An <b>embedding model</b> turns any text into a long list of numbers, which act like coordinates. Texts with similar meaning land close together even when they share no words. That lets you search by meaning, group similar items and find duplicates.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3C11 3 7 8 7 13C7 21 17 31 17 31S27 21 27 13C27 8 23 3 17 3Z" fill="var(--red)"/><circle cx="17" cy="13" r="4" fill="var(--bg)"/></svg><div><b>Like</b> a city map where similar shops cluster: every sweet shop is on one street and every garage on another.</div></div>
+      <p class="incode">In code: <code>client.embeddings.create(model="BAAI/bge-base-en-v1.5", input=[...])</code></p>
+    </div>
+    <div class="art">
+      <svg id="embedsvg" viewBox="0 0 480 320" role="img" aria-label="A meaning map with three clusters: fruit, vehicles and happy feelings. The search word cheerful lands inside the feelings cluster."></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="band" id="rag">
+  <div class="in two">
+    <div class="txt">
+      <h2>RAG is an open-book exam</h2>
+      <p>Models don't know your private documents or yesterday's news. <b>Retrieval-Augmented Generation</b> first searches your documents (usually with embeddings), then pastes the best few passages into the prompt so the model answers from them and can cite them.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 7Q10 4 17 8Q24 4 31 7V28Q24 25 17 29Q10 25 3 28Z" fill="var(--panel2)" stroke="var(--yel)" stroke-width="2"/><path d="M17 8V29" stroke="var(--yel)" stroke-width="2"/></svg><div><b>Like</b> letting a student bring the textbook into the exam. They still have to understand the question, but the facts come from the book instead of memory.</div></div>
+    </div>
+    <div class="art">
+      <svg viewBox="0 0 480 330" role="img" aria-label="RAG route: question, search your documents, top three passages, prompt combining question and passages, model, answer with source">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--yel)"/></marker></defs>
+        <g stroke="var(--yel)" stroke-width="3" fill="none" marker-end="url(#a2)">
+          <path d="M140 68H172"/><path d="M308 68H336"/><path d="M400 106V150Q400 168 382 168H100Q80 168 80 188V206"/><path d="M182 256H214"/><path d="M340 256H366"/>
+        </g>
+        <rect x="16" y="36" width="122" height="64" rx="14" fill="var(--blue)"/>
+        <text x="77" y="62" font-size="14" text-anchor="middle" fill="#cfd6ff">1 · question</text>
+        <text x="77" y="84" font-size="15" font-weight="700" text-anchor="middle">Refund policy?</text>
+        <rect x="176" y="36" width="130" height="64" rx="14" fill="var(--panel2)" stroke="var(--line)"/>
+        <text x="241" y="62" font-size="14" text-anchor="middle" fill="var(--mute)">2 · search</text>
+        <text x="241" y="84" font-size="15" font-weight="700" text-anchor="middle">your 500 docs</text>
+        <g>
+          <rect x="350" y="22" width="92" height="22" rx="4" fill="var(--panel2)"/><rect x="346" y="40" width="100" height="22" rx="4" fill="var(--teal)"/><rect x="342" y="58" width="108" height="22" rx="4" fill="var(--teal)"/><rect x="338" y="76" width="116" height="26" rx="4" fill="var(--teal)"/>
+          <text x="396" y="94" font-size="13.5" font-weight="700" text-anchor="middle" fill="var(--dark)">3 · top 3 passages</text>
+        </g>
+        <rect x="16" y="212" width="164" height="88" rx="14" fill="var(--panel2)" stroke="var(--yel)" stroke-dasharray="5 4"/>
+        <text x="98" y="238" font-size="14" text-anchor="middle" fill="var(--yel)">4 · prompt</text>
+        <text x="98" y="262" font-size="14.5" text-anchor="middle">question</text>
+        <text x="98" y="284" font-size="14.5" text-anchor="middle">+ 3 passages</text>
+        <rect x="218" y="222" width="120" height="68" rx="34" fill="var(--blue)"/>
+        <text x="278" y="262" font-size="16" font-weight="800" text-anchor="middle">5 · model</text>
+        <rect x="370" y="212" width="96" height="88" rx="14" fill="var(--yel)"/>
+        <text x="418" y="244" font-size="14" font-weight="800" text-anchor="middle" fill="var(--dark)">6 · answer</text>
+        <text x="418" y="266" font-size="13" text-anchor="middle" fill="var(--dark)">“30 days…”</text>
+        <text x="418" y="286" font-size="12.5" text-anchor="middle" fill="var(--dark)">source: p.4</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="band" id="finetune">
+  <div class="in two flip">
+    <div class="txt">
+      <h2>Fine-tuning turns a GP into a specialist</h2>
+      <p><b>Fine-tuning</b> continues training an open model on hundreds or thousands of your own examples, each a question paired with the ideal answer. The result is a new copy of the model that reliably follows your style, format or niche task. Together AI can train it and host it for you.</p>
+      <div class="like"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="11" r="7" fill="var(--teal)"/><path d="M5 32Q5 20 17 20Q29 20 29 32Z" fill="var(--blue)"/><path d="M14 24H20M17 21V27" stroke="var(--yel)" stroke-width="3"/></svg><div><b>Like</b> a general doctor doing a cardiology residency. They keep their general knowledge and become excellent at one thing.</div></div>
+      <p class="incode">Try in this order: a better prompt, then RAG (for facts), then fine-tuning (for consistent behaviour).</p>
+    </div>
+    <div class="art">
+      <svg viewBox="0 0 480 300" role="img" aria-label="A base model plus a stack of example question-answer cards goes through training and becomes a specialised model">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+        <rect x="16" y="30" width="140" height="74" rx="37" fill="var(--blue)"/>
+        <text x="86" y="64" font-size="16" font-weight="800" text-anchor="middle">Base model</text>
+        <text x="86" y="86" font-size="13" text-anchor="middle" fill="#cfd6ff">knows a bit of everything</text>
+        <g id="cards"></g>
+        <text x="86" y="282" font-size="14" text-anchor="middle" fill="var(--mute)">+ 1,000 of your examples</text>
+        <path d="M168 150H232" stroke="var(--mute)" stroke-width="2.5" marker-end="url(#a3)"/>
+        <rect x="238" y="120" width="76" height="60" rx="12" fill="var(--panel2)" stroke="var(--line)"/>
+        <text x="276" y="148" font-size="14" font-weight="700" text-anchor="middle">training</text>
+        <text x="276" y="166" font-size="12.5" text-anchor="middle" fill="var(--mute)">~minutes–hours</text>
+        <path d="M318 150H352" stroke="var(--mute)" stroke-width="2.5" marker-end="url(#a3)"/>
+        <rect x="358" y="104" width="108" height="92" rx="46" fill="var(--blue)" stroke="var(--yel)" stroke-width="4"/>
+        <text x="412" y="144" font-size="15" font-weight="800" text-anchor="middle">Your</text>
+        <text x="412" y="164" font-size="15" font-weight="800" text-anchor="middle">specialist</text>
+        <circle cx="452" cy="108" r="14" fill="var(--yel)"/><path d="M445 108L450 113L459 103" stroke="var(--dark)" stroke-width="3" fill="none"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="recap">
+  <div class="in">
+    <h2>All twelve on one screen</h2>
+    <div class="gloss">
+      <a href="#predict"><div><b>Next-word guessing</b><span>The model predicts one token at a time, in a loop.</span></div></a>
+      <a href="#tokens"><div><b>Token</b><span>A chunk of text, about ¾ of a word. The unit of price and limits.</span></div></a>
+      <a href="#context"><div><b>Context window</b><span>How much text the model can see at once.</span></div></a>
+      <a href="#temperature"><div><b>Temperature</b><span>Low gives predictable answers; high gives creative ones.</span></div></a>
+      <a href="#size"><div><b>Parameters (8B, 70B)</b><span>Model size. Bigger is smarter, slower and pricier.</span></div></a>
+      <a href="#open"><div><b>Open weights</b><span>The model's numbers are published for anyone to run.</span></div></a>
+      <a href="#roles"><div><b>Roles</b><span>system = rules, user = person, assistant = model.</span></div></a>
+      <a href="#stream"><div><b>Streaming</b><span>Send tokens as they're generated.</span></div></a>
+      <a href="#serverless"><div><b>Serverless vs dedicated</b><span>Shared and pay-per-token, or reserved and pay-per-hour.</span></div></a>
+      <a href="#embed"><div><b>Embeddings</b><span>Text turned into coordinates of meaning.</span></div></a>
+      <a href="#rag"><div><b>RAG</b><span>Look up your documents first, then answer from them.</span></div></a>
+      <a href="#finetune"><div><b>Fine-tuning</b><span>Extra training on your examples to make a specialist.</span></div></a>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="in">Sizes, prices and model names change over time. Check together.ai/models for what's available today.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLS = ["var(--yel)","var(--teal)","var(--blue)","#7d8ce8","var(--red)","#6f7aa8"];
+
+/* ---------- guesser ---------- */
+const CANDS = [["chai",4.0],["coffee",2.7],["soup",1.9],["water",1.3],["milk",1.0],["lava",-1.2]];
+const probs = T => {
+  if (T < 0.05) return CANDS.map((c, i) => i === 0 ? 1 : 0);
+  const e = CANDS.map(c => Math.exp(c[1] / T)), s = e.reduce((a, b) => a + b, 0);
+  return e.map(x => x / s);
+};
+let tally = {};
+function drawGuess(){
+  const T = +$("temp").value, p = probs(T);
+  $("tnum").textContent = T.toFixed(1);
+  $("bars").innerHTML = CANDS.map((c, i) => `<div class="row"><span class="w">${c[0]}</span><div class="track"><div class="fill" style="width:${(p[i]*100).toFixed(1)}%;background:${COLS[i]}"></div></div><span class="v">${(p[i]*100).toFixed(p[i] < .01 && p[i] > 0 ? 1 : 0)}%</span></div>`).join("");
+  $("thint").textContent = T < .05 ? "At 0 the top word wins every time, so the answer is fully predictable."
+    : T <= .9 ? "Mostly the top word, with an occasional alternative. This is a good default."
+    : T <= 1.4 ? "Unlikely words get a real chance, so answers become more varied."
+    : "Nearly a coin toss. Even “lava” can show up, so answers stop making sense.";
+}
+function pick(){
+  const p = probs(+$("temp").value); let r = Math.random(), i = 0;
+  while (i < p.length - 1 && (r -= p[i]) > 0) i++;
+  const w = CANDS[i][0], b = $("blank");
+  b.textContent = w; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+  tally[w] = (tally[w] || 0) + 1;
+  $("tally").innerHTML = Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span>${k} <b>×${v}</b></span>`).join("");
+}
+$("temp").addEventListener("input", drawGuess);
+$("pick").addEventListener("click", pick);
+$("pick10").addEventListener("click", () => { for (let k = 0; k < 10; k++) pick(); });
+$("reset").addEventListener("click", () => { tally = {}; $("tally").innerHTML = ""; $("blank").textContent = "___"; });
+drawGuess();
+
+/* ---------- tokens ---------- */
+function tokenize(t){
+  const parts = t.match(/\s?[A-Za-z]+|\s?\d{1,3}|\s?[^\sA-Za-z\d]/g) || [], out = [];
+  parts.forEach(p => {
+    const lead = p.startsWith(" ") ? " " : "", w = p.trim();
+    if (w.length <= 7) { out.push(p); return; }
+    out.push(lead + w.slice(0, 4)); let rest = w.slice(4);
+    while (rest.length) { out.push(rest.slice(0, 4)); rest = rest.slice(4); }
+  });
+  return out;
+}
+function drawTokens(){
+  const t = $("tokin").value, toks = tokenize(t);
+  const bg = ["rgba(59,79,216,.55)","rgba(79,193,198,.4)","rgba(247,228,99,.32)","rgba(232,69,44,.4)"];
+  $("toks").innerHTML = toks.map((k, i) => `<span style="background:${bg[i % 4]}">${esc(k)}</span>`).join("");
+  $("nw").textContent = (t.trim().match(/\S+/g) || []).length;
+  $("nt").textContent = toks.length;
+}
+$("tokin").addEventListener("input", drawTokens); drawTokens();
+
+/* ---------- context window ---------- */
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const SIZES = Array.from({length: 24}, (_, i) => i === 0 ? 600 : Math.round(250 + rnd() * 750));
+const CAP = 8000;
+function drawCtx(){
+  const n = +$("msgs").value; $("msgsv").textContent = n;
+  let used = 0, firstIn = n;
+  for (let i = n - 1; i >= 0; i--) { if (used + SIZES[i] > CAP) break; used += SIZES[i]; firstIn = i; }
+  $("ctx").innerHTML = SIZES.slice(0, n).map((s, i) => {
+    const lbl = i === 0 ? "sys" : (i % 2 ? "you" : "AI");
+    const col = i === 0 ? "var(--yel)" : (i % 2 ? "var(--teal)" : "#8fdde0");
+    return `<span class="${i < firstIn ? "out" : ""}" style="width:${Math.round(s / 18)}px;background:${col}" title="${s} tokens">${lbl}</span>`;
+  }).join("");
+  $("ctxm").style.width = (used / CAP * 100) + "%";
+  $("ctxt").textContent = `${used.toLocaleString()} / ${CAP.toLocaleString()} tokens` + (firstIn > 0 ? ` · ${firstIn} forgotten` : "");
+}
+$("msgs").addEventListener("input", drawCtx); drawCtx();
+
+/* ---------- temperature small multiples ---------- */
+(() => {
+  const s = $("tempsvg"), Ts = [0.2, 0.8, 1.6], W = 480, colW = 150, gap = 15, top = 40, h = 190;
+  let g = "";
+  Ts.forEach((T, j) => {
+    const x0 = j * (colW + gap), p = probs(T).slice(0, 5);
+    g += `<text x="${x0 + colW / 2}" y="24" text-anchor="middle" font-size="16" font-weight="800" fill="${["var(--teal)","var(--yel)","var(--red)"][j]}">T = ${T}</text>`;
+    g += `<line x1="${x0}" x2="${x0 + colW}" y1="${top + h}" y2="${top + h}" stroke="var(--line)"/>`;
+    p.forEach((v, i) => {
+      const bw = 24, bx = x0 + 6 + i * 29, bh = Math.max(2, v * h);
+      g += `<rect x="${bx}" y="${top + h - bh}" width="${bw}" height="${bh}" rx="4" fill="${COLS[i]}"/>`;
+      if (v > .06) g += `<text x="${bx + bw / 2}" y="${top + h - bh - 6}" text-anchor="middle" font-size="12">${Math.round(v * 100)}</text>`;
+    });
+  });
+  g += `<text x="0" y="${top + h + 26}" font-size="14" fill="var(--mute)">bars: chai · coffee · soup · water · milk (% chance)</text>`;
+  g += `<text x="0" y="${top + h + 48}" font-size="14" fill="var(--mute)">low T = one tall winner; high T = an even spread</text>`;
+  s.innerHTML = g;
+})();
+
+/* ---------- model sizes ---------- */
+(() => {
+  const M = [["8B", 8, "var(--teal)", [95, 12, 45]], ["70B", 70, "var(--blue)", [60, 40, 75]], ["405B", 405, "var(--red)", [25, 100, 92]]];
+  const maxSide = 200;
+  $("sizes").innerHTML = M.map(m => {
+    const side = Math.round(Math.sqrt(m[1] / 405) * maxSide);
+    return `<figure><div class="sq" style="--c:${m[2]};width:${side}px;height:${side}px;max-width:100%"></div><figcaption>${m[0]}</figcaption></figure>`;
+  }).join("");
+  const rows = ["Speed", "Price per token", "Reasoning"];
+  $("cmp").innerHTML = `<span></span>` + M.map(m => `<span class="h" style="text-align:center">${m[0]}</span>`).join("") +
+    rows.map((r, k) => `<span>${r}</span>` + M.map(m => `<div class="bar" style="--c:${m[2]};width:${m[3][k]}%"></div>`).join("")).join("");
+})();
+
+/* ---------- open weights grid ---------- */
+(() => {
+  let g = "", s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 4; x++) {
+    const v = (r() * 2 - 1).toFixed(2);
+    g += `<text x="${42 + x * 46}" y="${72 + y * 24}" font-size="13" font-family="Red Hat Mono, monospace" fill="${+v > 0 ? "var(--teal)" : "#8fdde0"}">${v}</text>`;
+  }
+  document.getElementById("weights").innerHTML = g;
+})();
+
+/* ---------- streaming timeline ---------- */
+(() => {
+  const s = $("streamsvg"), L = 30, R = 460, t2x = t => L + (R - L) * t / 3;
+  const words = ["Grey", "clouds", "roll", "over", "Marine", "Drive,", "the", "sea", "leaps", "up"];
+  let g = `<g stroke="var(--line)">`;
+  for (let t = 0; t <= 3; t++) g += `<line x1="${t2x(t)}" x2="${t2x(t)}" y1="30" y2="210"/>`;
+  g += `</g>`;
+  for (let t = 0; t <= 3; t++) g += `<text x="${t2x(t)}" y="232" text-anchor="middle" font-size="14" fill="var(--mute)">${t}s</text>`;
+  g += `<text x="${L}" y="252" font-size="14" fill="var(--mute)">time since you pressed Send →</text>`;
+  g += `<text x="${L}" y="50" font-size="15" font-weight="800" fill="var(--red)">stream=False</text>`;
+  g += `<rect x="${L}" y="62" width="${t2x(2.8) - L}" height="40" rx="8" fill="none" stroke="var(--mute)" stroke-dasharray="4 5"/>`;
+  g += `<text x="${(L + t2x(2.8)) / 2}" y="87" text-anchor="middle" font-size="14" fill="var(--mute)">blank screen… waiting</text>`;
+  g += `<rect x="${t2x(2.8)}" y="62" width="${R - t2x(2.8)}" height="40" rx="6" fill="var(--red)"/>`;
+  g += `<text x="${L}" y="138" font-size="15" font-weight="800" fill="var(--teal)">stream=True</text>`;
+  words.forEach((w, i) => {
+    const t = 0.2 + i * 0.27, x = t2x(t), y = i % 2 ? 182 : 154;
+    g += `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" rx="3" fill="var(--yel)"/>`;
+    g += `<text x="${x + 6}" y="${y + 5}" font-size="13.5">${w}</text>`;
+  });
+  g += `<text x="${t2x(2.95)}" y="208" text-anchor="end" font-size="13" fill="var(--yel)">first word visible at 0.2s</text>`;
+  s.innerHTML = g;
+})();
+
+/* ---------- serverless vs dedicated ---------- */
+(() => {
+  const s = $("serversvg"); let g = "", sd = 5; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  const gpu = (x, y, c) => `<rect x="${x}" y="${y}" width="44" height="30" rx="5" fill="${c}"/><path d="M${x + 8} ${y + 30}v6M${x + 22} ${y + 30}v6M${x + 36} ${y + 30}v6" stroke="${c}" stroke-width="3"/>`;
+  g += `<text x="115" y="22" text-anchor="middle" font-size="16" font-weight="800">Serverless</text>`;
+  g += `<rect x="20" y="132" width="190" height="96" rx="14" fill="rgba(79,193,198,.12)" stroke="var(--teal)"/>`;
+  for (let i = 0; i < 6; i++) g += gpu(32 + (i % 3) * 60, 144 + Math.floor(i / 3) * 42, "var(--teal)");
+  for (let i = 0; i < 14; i++) {
+    const x = 30 + (i % 7) * 28 + r() * 6, y = 44 + Math.floor(i / 7) * 34 + r() * 6;
+    g += `<circle cx="${x}" cy="${y}" r="9" fill="${["var(--yel)","var(--blue)","var(--red)","#8fdde0"][i % 4]}"/>`;
+    g += `<line x1="${x}" y1="${y + 10}" x2="${115 + (x - 115) * .35}" y2="128" stroke="var(--line)"/>`;
+  }
+  g += `<text x="115" y="252" text-anchor="middle" font-size="14" fill="var(--teal)">many users share GPUs</text>`;
+  g += `<text x="115" y="272" text-anchor="middle" font-size="14" font-weight="700">pay per token</text>`;
+  g += `<text x="365" y="22" text-anchor="middle" font-size="16" font-weight="800">Dedicated endpoint</text>`;
+  g += `<circle cx="365" cy="72" r="14" fill="var(--yel)"/><line x1="365" y1="88" x2="365" y2="128" stroke="var(--yel)" stroke-width="2"/>`;
+  g += `<text x="388" y="77" font-size="14" fill="var(--yel)">just you</text>`;
+  g += `<rect x="290" y="132" width="150" height="96" rx="14" fill="rgba(247,228,99,.1)" stroke="var(--yel)"/>`;
+  g += gpu(315, 162, "var(--yel)") + gpu(371, 162, "var(--yel)");
+  g += `<text x="365" y="252" text-anchor="middle" font-size="14" fill="var(--yel)">GPUs reserved for you</text>`;
+  g += `<text x="365" y="272" text-anchor="middle" font-size="14" font-weight="700">pay per hour</text>`;
+  s.innerHTML = g;
+})();
+
+/* ---------- embeddings map ---------- */
+(() => {
+  const s = $("embedsvg");
+  const groups = [
+    ["fruit", "var(--teal)", 110, 90, [["mango", -40, -18], ["banana", 22, -30], ["apple", -8, 22], ["guava", 40, 14]]],
+    ["vehicles", "var(--blue)", 360, 110, [["car", -30, -16], ["bus", 30, -26], ["auto-rickshaw", -10, 28], ["scooter", 52, 10]]],
+    ["happy feelings", "var(--yel)", 200, 240, [["happy", -46, -6], ["joyful", 18, -24], ["glad", 30, 20]]]
+  ];
+  let g = `<g stroke="var(--line)">`;
+  for (let i = 1; i < 6; i++) g += `<line x1="${i * 80}" x2="${i * 80}" y1="0" y2="320"/><line y1="${i * 54}" y2="${i * 54}" x1="0" x2="480"/>`;
+  g += `</g>`;
+  groups.forEach(([name, c, cx, cy, pts]) => {
+    g += `<ellipse cx="${cx}" cy="${cy}" rx="88" ry="58" fill="${c}" opacity=".13"/>`;
+    g += `<text x="${cx}" y="${cy - 62}" text-anchor="middle" font-size="13" fill="${c}" font-weight="700">${name}</text>`;
+    pts.forEach(([w, dx, dy]) => { g += `<circle cx="${cx + dx}" cy="${cy + dy}" r="6" fill="${c}"/><text x="${cx + dx + 10}" y="${cy + dy + 5}" font-size="14">${w}</text>`; });
+  });
+  const qx = 196, qy = 268;
+  g += `<line x1="${qx}" y1="${qy}" x2="154" y2="234" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 4"/><line x1="${qx}" y1="${qy}" x2="230" y2="260" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  g += `<circle cx="${qx}" cy="${qy}" r="16" fill="none" stroke="var(--red)" stroke-width="2.5"/><circle cx="${qx}" cy="${qy}" r="7" fill="var(--red)"/>`;
+  g += `<text x="${qx + 22}" y="${qy + 26}" font-size="14.5" font-weight="800" fill="var(--red)">search: “cheerful”</text>`;
+  g += `<text x="470" y="306" text-anchor="end" font-size="12.5" fill="var(--mute)">2-D sketch of a 768-D map</text>`;
+  s.innerHTML = g;
+})();
+
+/* ---------- fine-tune example cards ---------- */
+(() => {
+  let g = "";
+  for (let i = 4; i >= 0; i--) {
+    const x = 26 + i * 6, y = 132 + i * 14;
+    g += `<rect x="${x}" y="${y}" width="120" height="70" rx="8" fill="var(--panel2)" stroke="var(--teal)"/>`;
+    if (i === 0) g += `<text x="${x + 10}" y="${y + 24}" font-size="12.5" fill="var(--teal)">Q: Order late?</text><text x="${x + 10}" y="${y + 46}" font-size="12.5">A: Sorry! Here's</text><text x="${x + 10}" y="${y + 62}" font-size="12.5">your tracking…</text>`;
+  }
+  document.getElementById("cards").innerHTML = g;
+})();
+}
+</script>

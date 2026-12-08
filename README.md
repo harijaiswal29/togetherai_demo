@@ -4,6 +4,8 @@ A beginner-friendly guide to calling open-source AI models (Llama, DeepSeek, Qwe
 
 **Start here:** open [`index.html`](index.html) in your browser. It's a single self-contained page with diagrams, an interactive temperature slider, a token/cost calculator and a streaming animation.
 
+New to AI models? [`concepts.html`](concepts.html) explains 12 key ideas (tokens, context window, temperature, model size, open weights, roles, streaming, serverless vs dedicated, embeddings, RAG, fine-tuning) with one picture each.
+
 ## Quick start
 
 ```bash
